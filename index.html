@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybersecurity Quiz - One Question at a Time</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .quiz-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            min-height: 400px;
+        }
+        .question {
+            margin-bottom: 25px;
+        }
+        .question h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            line-height: 1.4;
+        }
+        .variant {
+            margin: 10px 0;
+            padding: 12px 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .variant:hover {
+            background-color: #e9ecef;
+            transform: translateX(5px);
+        }
+        .variant.selected {
+            background-color: #d4edda;
+            border-color: #28a745;
+        }
+        .variant.correct {
+            background-color: #d4edda;
+            border-color: #28a745;
+            position: relative;
+        }
+        .variant.correct::after {
+            content: "✓";
+            color: #28a745;
+            font-weight: bold;
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .variant.incorrect {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            position: relative;
+        }
+        .variant.incorrect::after {
+            content: "✗";
+            color: #dc3545;
+            font-weight: bold;
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            display: none;
+        }
+        .controls {
+            margin-top: 25px;
+            text-align: center;
+        }
+        button {
+            padding: 12px 25px;
+            margin: 0 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .progress {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .progress-bar {
+            height: 8px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #28a745;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .question-counter {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .feedback {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+            font-weight: bold;
+        }
+        .feedback.correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .feedback.incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .next-btn {
+            background-color: #28a745;
+        }
+        .next-btn:hover {
+            background-color: #218838;
+        }
+        .score-display {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 10px;
+        }
+        .current-score {
+            color: #007bff;
+        }
+        .final-results {
+            text-align: center;
+            padding: 30px;
+        }
+        .final-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #28a745;
+            margin: 20px 0;
+        }
+        .restart-btn {
+            background-color: #6c757d;
+            margin-top: 20px;
+        }
+        .restart-btn:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <div class="progress">
+            <div class="question-counter">Question <span id="currentQuestion">1</span> of <span id="totalQuestions">0</span></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="score-display">Score: <span class="current-score" id="currentScore">0</span></div>
+        </div>
+        
+        <div id="questionArea"></div>
+        
+        <div class="feedback" id="feedback"></div>
+        
+        <div class="controls" id="controls">
+            <button onclick="checkAnswer()" id="checkBtn">Check Answer</button>
+            <button onclick="nextQuestion()" id="nextBtn" class="next-btn" style="display: none;">Next Question</button>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="final-results">
+                <h2>Quiz Completed!</h2>
+                <div class="final-score" id="finalScore">0%</div>
+                <p>You answered <strong><span id="correctCount">0</span> out of <span id="totalCount">0</span></strong> questions correctly.</p>
+                <p id="finalMessage"></p>
+                <button onclick="restartQuiz()" class="restart-btn">Restart Quiz</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parse the question data
+        const questionsText = `<question>What is the primary website to download the official Ubuntu ISO image?
+
+<variant>www.ubuntu.com/download
+<variant>www.ubuntu-download.org
+<variant>www.ubuntu.org
+<variant>www.linux.com
+
+<question>Which of the following is NOT a commonly used virtualization software for creating virtual machines?
+
+<variant>Microsoft Word 
+<variant>VirtualBox
+<variant>VMware Workstation
+<variant>Hyper-V
+
+<question>During the virtual machine creation process, which component is NOT typically allocated?
+
+<variant>Monitor resolution 
+<variant>Disk space
+<variant>CPU
+<variant>RAM
+
+
+<question>What is the file format of the image used to install operating systems on virtual machines?
+
+<variant>.iso 
+<variant>.exe
+<variant>.zip
+<variant>.pdf
+
+<question>What is one of the first steps after creating a new virtual machine for installing an operating system?
+
+<variant>Attaching the ISO image to the virtual optical drive
+<variant>Connecting to the internet
+<variant>Installing office software
+<variant>Setting up user accounts
+
+<question>Which operating system should be selected when creating a virtual machine for Kali Linux in most virtualization software?
+
+<variant>Debian 
+<variant>Red Hat
+<variant>CentOS
+<variant>Windows
+
+<question>Which command would you use to change the permissions of a file to rwxr-xr-- in Ubuntu?
+
+<variant>chmod 754 filename
+<variant>chmod 700 filename
+<variant>chmod 764 filename
+<variant>chmod 755 filename
+
+<question>Which framework helps identify different roles within the cybersecurity workforce?
+
+<variant>NICE Cybersecurity Workforce Framework 
+<variant>NIST Risk Management Framework
+<variant>Gartner's Security Trends
+<variant>ISO/IEC 27005
+
+
+<question>What is the main objective of ISO/IEC 27005?
+
+<variant>To manage information security risks
+<variant>To provide guidelines for physical security
+<variant>To set standards for network protocols
+<variant>To outline cybersecurity career paths
+
+<question>The NICE Framework is essential for:
+
+<variant>Defining workforce roles in cybersecurity
+<variant>Identifying emerging cybersecurity threats
+<variant>Developing secure software applications
+<variant>Managing information security risks
+
+<question>In information security, risk management involves:
+
+<variant>Identifying, assessing, and mitigating risks
+<variant>Ignoring minor threats
+<variant>Only addressing external threats
+<variant>Focusing solely on software vulnerabilities
+
+
+<question>What is a major trend in cybersecurity for 2023?
+
+<variant>Increasing use of AI in security
+<variant>Reduced focus on compliance
+<variant>Decreasing budget allocations
+<variant>Less emphasis on user training
+
+
+<question>What is a key finding in the SANS 2023 Cybersecurity Trends Report?
+
+<variant>Rise in insider threats 
+<variant>Increased use of outdated technology
+<variant>Decline in cyber attacks
+<variant>Decrease in ransomware incidents
+
+<question>Which command is used to update the list of available packages in Ubuntu?
+
+<variant>apt-get update 
+<variant>apt-get upgrade
+<variant>apt-cache search
+<variant>apt-get install
+
+<question>According to Gartner, what is one of the top security trends for this year?
+
+<variant>Zero Trust implementation
+<variant>Outsourcing IT departments
+<variant>Increased use of antivirus software
+<variant>Physical security measures
+
+<question>Which command is used to change the current directory in Ubuntu?
+
+<variant>cd
+<variant>mkdir
+<variant>rm
+<variant>ls
+
+<question>In the NIST Risk Management Framework, what is the first step of the process?
+
+<variant>Categorize information systems 
+<variant>Assess security controls
+<variant>Authorize information systems
+<variant>Implement security controls
+
+<question>Which command in VIM is used to enter insert mode?
+
+<variant>i
+<variant>esc
+<variant> [Command for saving a file in VIM]
+<variant> [Command to quit VIM]
+
+
+<question>What does the chmod +x script.sh command do?
+
+<variant>Makes the script executable.
+<variant>Copies the script to another directory.
+<variant>Deletes the script.
+<variant>Executes the script immediately.
+
+
+<question>Which command is used to list open ports in the system status script?
+
+<variant>netstat -tuln
+<variant>uptime
+<variant>df -h
+<variant>free -h
+
+
+<question>What does the tcpdump -w traffic_capture.pcap -G 60 command do?
+
+<variant>Captures network traffic and saves it to a file for 60 seconds.
+<variant>Lists open ports for 60 seconds.
+<variant>Shows system uptime for 60 seconds.
+<variant>Deletes captured network traffic after 60 seconds.
+
+<question>Which file is modified to change default SSH settings in the harden_system.sh script?
+
+<variant>/etc/ssh/sshd_config
+<variant>/etc/shadow
+<variant>/etc/hosts
+<variant>/etc/passwd
+
+<question>What is the primary purpose of the systemctl disable command in the harden_system.sh script?
+
+<variant>To prevent a service from starting at boot.
+<variant>To start a service.
+<variant>To stop a service.
+<variant>To restart a service.
+
+
+<question>What is the main focus of NIST SP 800-37?
+
+<variant>Risk Management Framework
+<variant>Cryptographic Standards
+<variant>Incident Response
+<variant>Access Control
+
+<question>Which command is used to define a variable in Bash scripting?
+
+<variant>=
+<variant>define
+<variant>set
+<variant>var
+
+
+<question>In the context of access control, what does 'Need to Know' refer to?
+
+<variant>Users are granted access only to the information necessary for their job functions
+<variant>Users should be able to access any information in the system
+<variant>Users should know the system architecture
+<variant>Users should be informed of all access control policies
+
+
+<question>Which NIST publication focuses on security and privacy controls for federal information systems?
+
+<variant>SP 800-53
+<variant>SP 800-88
+<variant>SP 800-61
+<variant>SP 800-37
+
+<question>How do you make a script executable in Linux?
+
+<variant>chmod +x script.sh 
+<variant>run script.sh
+<variant>exec script.sh
+<variant>make script.sh
+
+<question>Which of the following is NOT a key principle of access control?
+
+<variant>Maximum Privilege
+<variant>Separation of Duties
+<variant>Need to Know
+<variant>Least Privilege
+
+<question>What is the purpose of the #!/bin/bash line at the beginning of a script?
+
+<variant>To specify the script interpreter
+<variant>To define a function
+<variant>To comment the script
+<variant>To assign a variable
+
+<question>Which loop is used to iterate over a list of items in Bash?
+
+<variant>for
+<variant>while
+<variant>until
+<variant>foreach
+
+<question>What is the purpose of Separation of Duties in access control?
+
+<variant>To ensure that no single individual has control over all critical functions
+<variant>To allow users to perform multiple tasks simultaneously
+<variant>To simplify access management
+<variant>To maximize efficiency by combining roles
+
+<question>What is the primary goal of the NIST SP 800 Series?
+
+<variant>To provide guidelines for cybersecurity and information security 
+<variant>To standardize hardware components
+<variant>To regulate federal laws
+<variant>To control software licensing
+
+<question>What is the main focus of the NIST SP 800-53's AC-3 control?
+
+<variant>Access Enforcement
+<variant>Least Privilege
+<variant>Session Lock
+<variant>System Use Notification
+
+<question>The 'Fail-Safe Defaults' principle ensures that:
+
+<variant>Access is denied by default unless explicitly granted
+<variant>Users can override security settings
+<variant>Systems remain operational at all times
+<variant>All users have maximum access by default
+
+<question>Which command is used to read input from the user in a Bash script?
+
+<variant>read 
+<variant>scanf
+<variant>input
+<variant>get
+
+<question>Which document provides a comprehensive guide to the NIST information security documents?
+
+<variant>NIST SP 800-12
+<variant>NIST SP 800-61
+<variant>NIST SP 800-53
+<variant>NIST SP 800-37
+
+<question>What is the first step in the RMF process?
+
+<variant>Categorize Information Systems 
+<variant>Implement Security Controls
+<variant>Authorize Information System
+<variant>Assess Security Controls
+
+<question>During which RMF step are security controls selected based on system categorization?
+
+<variant>Step 2
+<variant>Step 1
+<variant>Step 3
+<variant>Step 4
+
+<question>Which RMF step focuses on the continuous monitoring of security controls?
+
+<variant>Step 6
+<variant>Step 2
+<variant>Step 5
+<variant>Step 7
+
+<question>In the RMF process, what is the purpose of the "Assess Security Controls" step?
+
+<variant>To evaluate the effectiveness of the controls 
+<variant>To implement selected security controls
+<variant>To monitor ongoing risks
+<variant>To categorize the system
+
+<question>Which document provides the controls that are to be implemented and assessed in the RMF process?
+
+<variant>NIST 800-53
+<variant>COBIT
+<variant>ISO 27001
+<variant>ITIL
+
+<question>What is the main goal of the "Authorize Information System" step in the RMF process?
+
+<variant>To accept the residual risk and authorize system operation 
+<variant>To implement security controls
+<variant>To monitor security controls continuously
+<variant>To select security controls
+
+<question>What is the primary goal of integrating security into the system lifecycle?
+
+<variant>To ensure security is considered at every stage 
+<variant>To improve user experience
+<variant>To reduce development costs
+<variant>To speed up the deployment process
+
+
+<question>How does virtualization impact disaster recovery planning?
+
+<variant>It simplifies data backup and recovery 
+<variant>It complicates the recovery process
+<variant>It increases hardware requirements
+<variant>It reduces the need for regular backups
+
+<question>Which of the following is NOT considered during the risk assessment process in ISO/IEC 27005:2022?
+
+<variant>Risk transfer 
+<variant>Risk identification
+<variant>Risk evaluation
+<variant>Risk analysis
+
+<question>Which risk treatment option involves changing the likelihood of an event?
+
+<variant>Removing the risk source 
+<variant>Risk retention
+<variant>Changing the consequences
+<variant>Avoiding the risk
+
+<question>What is the purpose of establishing context in the risk management process according to ISO/IEC 27005:2022?
+
+<variant>To understand the internal and external factors affecting risk 
+<variant>To identify potential vendors for risk management tools
+<variant>To define the budget for risk management activities
+<variant>To select the risk management team
+
+
+<question>What is a residual risk according to ISO/IEC 27005:2022?
+
+<variant>A risk that remains after risk treatment 
+<variant>A risk that has been transferred to a third party
+<variant>A risk that is ignored during risk assessment
+<variant>A risk that has been completely eliminated
+
+<question>What is a recommended practice for securing VMware environments?
+
+<variant>Regularly updating and patching software 
+<variant>Disabling all logging features
+<variant>Limiting the number of virtual machines
+<variant>Using default configurations
+
+
+<question>What is the role of risk criteria in the information security risk management process?
+
+<variant>To evaluate the significance of a risk 
+<variant>To determine the likelihood of a risk occurring
+<variant>To identify potential risk sources
+<variant>To establish a risk treatment plan
+
+<question>What is a key security concern in virtualization technologies?
+
+<variant>Potential for increased attack surface
+<variant>Higher costs of implementation
+<variant>Increased physical hardware requirements
+<variant>Complexity of managing virtual machines
+
+<question>Which approach to risk identification is contrasted with the asset-based approach in ISO/IEC 27005:2022?
+
+<variant>Event-based approach 
+<variant>Vulnerability-based approach
+<variant>Threat-based approach
+<variant>Compliance-based approach
+
+<question>According to ISO/IEC 27005:2022, what should trigger an update of the risk assessment process?
+
+<variant>Changes in the external context of the organization.
+<variant>Completion of a major project.
+<variant>Implementation of new software tools.
+<variant>Annual audit requirements.
+
+
+<question>What is the primary objective of ISO/IEC 27005:2022?
+
+<variant>To provide guidance on managing information security risks.
+<variant>To outline procedures for incident response planning.
+<variant>To offer recommendations for developing a privacy management system.
+<variant>To establish guidelines for implementing physical security measures.
+
+
+<question>What is the purpose of the Risk Management Framework (RMF)?
+
+<variant>To establish a standardized approach to risk management 
+<variant>To manage financial risks in organizations
+<variant>To enhance user interface design
+<variant>To eliminate all risks from the system
+
+<question>Which document is specifically referenced in ISO/IEC 27005:2022 for aligning terminology and structure?
+
+<variant>ISO/IEC 31000:2018
+<variant>ISO/IEC 27002:2022
+<variant>ISO/IEC 27018:2022
+<variant>ISO/IEC 9001:2015
+
+<question>Which of the following is NOT a type of risk source identified in ISO/IEC 27005:2022?
+
+<variant>Organizational 
+<variant>Technical
+<variant>Human
+<variant>Environmental
+
+
+<question>Which control family focuses on limiting system access to authorized users?
+
+<variant>Access Control 
+<variant>Audit and Accountability
+<variant>Incident Response
+<variant>System and Communications Protection
+
+<question>Why is the principle of 'Least Privilege' important in security architecture?
+
+<variant>It reduces the risk of unauthorized access
+<variant>It decreases the need for security audits
+<variant>It enhances system performance
+<variant>It simplifies system management
+
+<question>What role does 'Defense in Depth' play in security architecture?
+
+<variant>It involves multiple layers of security measures 
+<variant>It eliminates the need for encryption
+<variant>It focuses on a single layer of security
+<variant>It simplifies the security architecture
+
+<question>Which NIST publication provides guidelines on securing wireless local area networks (WLANs)?
+
+<variant>NIST SP 800-153
+<variant>NIST SP 800-53
+<variant>NIST SP 800-125
+<variant>NIST SP 800-160
+
+<question>What is the primary purpose of the Global Terrorism Database (GTD)?
+
+<variant>To compile data on terrorist incidents worldwide 
+<variant>To offer counter-terrorism training
+<variant>To sell security equipment
+<variant>To provide news updates on terrorism
+
+
+<question>Which feature of the GTD allows you to search for specific terrorism incidents?
+
+<variant>Search Interface
+<variant>Incident Map
+<variant>Training Modules
+<variant>News Feed
+
+<question>What type of information can you filter using the GTD search interface?
+
+<variant>Perpetrator group, weapon type, target type 
+<variant>Weather conditions
+<variant>Social media activity
+<variant>Financial data
+
+<question>What is one of the key benefits of analyzing data from the GTD?
+
+<variant>Enhanced understanding of terrorism trends and patterns
+<variant>Improved weather forecasting
+<variant>Better social media engagement
+<variant>Increased sales of security equipment
+
+<question>Which of the following is NOT a category used in the GTD to classify incidents?
+
+<variant>Food type 
+<variant>Weapon type
+<variant>Location
+<variant>Date
+
+<question>How can the GTD be used to enhance counter-terrorism efforts?
+
+<variant>By offering detailed data for trend analysis and threat assessment 
+<variant>By increasing social media followers
+<variant>By providing recipes for healthy meals
+<variant>By reducing traffic congestion
+
+
+<question>Why is the concept of "defense in depth" important in physical security?
+
+<variant>It layers multiple security measures to protect against different threats.
+<variant>It ensures redundancy by duplicating security measures.
+<variant>It focuses solely on external threats.
+<variant>It prevents all security incidents from occurring.
+
+<question>Which of the following is a common physical security measure to protect against unauthorized access?
+
+<variant>Biometric authentication systems 
+<variant>Encryption of sensitive data
+<variant>Firewalls
+<variant>Antivirus software
+
+<question>Which of the following technologies is used for physical security?
+
+<variant>CCTV
+<variant>VPNs
+<variant>Cloud storage
+<variant>Firewall
+
+<question>What is an integrated physical security approach?
+
+<variant>Combining physical and cybersecurity measures
+<variant>Use of multiple physical barriers
+<variant>Deployment of advanced surveillance systems
+<variant>Outsourcing security management
+
+<question>What is the primary purpose of a Physical Security Plan (PSP)?
+
+<variant>To outline procedures for safeguarding personnel, facilities, and information.
+<variant>To document emergency response procedures.
+<variant>To provide guidelines for information technology security.
+<variant>To ensure the physical safety of employees only.
+
+<question>What is a major environmental concern for data centers?
+
+<variant>Power consumption and cooling 
+<variant>Employee turnover
+<variant>Network latency
+<variant>Physical break-ins
+
+
+<question>What is the purpose of conducting a physical security assessment?
+
+<variant>To identify and address vulnerabilities in physical security.
+<variant>To evaluate the efficiency of information security controls.
+<variant>To prepare for annual audits.
+<variant>To ensure compliance with financial regulations.
+
+<question>Which of the following is not a physical security measure?
+
+<variant>Antivirus software 
+<variant>Biometric access controls
+<variant>Security guards
+<variant>Surveillance cameras
+
+
+<question>What is a primary component of an effective security-in-depth strategy for protecting critical assets?
+
+<variant>Implementation of multiple, overlapping security layers
+<variant>Limiting access to senior management only
+<variant>Single entry point for all personnel
+<variant>Reliance on security guards alone
+
+<question>What is the primary objective of physical security according to NIST SP 800-53?
+
+<variant>Safeguard physical assets and infrastructure 
+<variant>Protect against cyber threats
+<variant>Improve environmental sustainability
+<variant>Enhance employee productivity
+
+<question>Which of the following is not a physical security measure?
+
+<variant>Antivirus software 
+<variant>Security guards
+<variant>Surveillance cameras
+<variant>Biometric access controls
+
+
+<question>What is the primary purpose of a Physical Security Plan (PSP)?
+
+<variant>To outline procedures for safeguarding personnel, facilities, and information.
+<variant>To document emergency response procedures.
+<variant>To provide guidelines for information technology security.
+<variant>To ensure the physical safety of employees only.
+
+<question>Which of the following is a common physical security measure to protect against unauthorized access?
+
+<variant>Biometric authentication systems
+<variant>Encryption of sensitive data
+<variant>Firewalls
+<variant>Antivirus software
+
+<question>What is the role of access control systems in physical security?
+
+<variant>To prevent unauthorized entry into secured areas.
+<variant>To monitor network activity.
+<variant>To log all employee actions for performance review.
+<variant>To serve as backup systems during power outages.
+
+<question>What is the significance of environmental controls in physical security?
+
+<variant>They maintain optimal conditions for IT equipment 
+<variant>They improve network speeds
+<variant>They ensure physical safety of employees
+<variant>They enhance aesthetic appeal of facilities
+
+<question>Which of the following is a key component of physical security in cybersecurity integration?
+
+<variant>Access control measures
+<variant>Software updates
+<variant>Intrusion detection systems
+<variant>Network firewall management
+
+<question>What is the role of the Integrated Physical Security Handbook?
+
+<variant>To offer a comprehensive guide to physical security technologies 
+<variant>To provide cybersecurity guidelines
+<variant>To detail software development practices
+<variant>To explain financial management in security
+
+<question>How can you add your user to the Wireshark group to capture packets without root permissions?
+
+<variant>sudo usermod -aG wireshark $USER 
+<variant>sudo groupadd wireshark $USER
+<variant>sudo adduser $USER wireshark
+<variant>sudo wireshark -G $USER
+
+<question>What is the purpose of GUFW?
+
+<variant>To provide a graphical interface for managing firewall rules.
+<variant>To capture network traffic.
+<variant>To update the Ubuntu system.
+<variant>To install software packages.
+
+
+<question>Which command can you use to check the status of UFW?
+
+<variant>sudo ufw status
+<variant>sudo ufw list
+<variant>sudo ufw check
+<variant>sudo ufw scan
+
+<question>What is the command to perform a basic Nmap scan on a permitted website?
+
+<variant>nmap http://scanme.nmap.org 
+<variant>nmap -sP http://scanme.nmap.org
+<variant>sudo scan http://scanme.nmap.org
+<variant>sudo nmap -A http://scanme.nmap.org
+
+<question>In a wireless network, which of the following is most effective in preventing unauthorized access?
+
+<variant>Implementing WPA3 encryption 
+<variant>Reducing the signal range
+<variant>Using MAC address filtering
+<variant>Disabling SSID broadcast
+
+
+<question>What is the purpose of the Transport Layer Security (TLS) protocol?
+
+<variant>To ensure data integrity and privacy between communicating applications 
+<variant>To route network traffic
+<variant>To authenticate users
+<variant>To provide data compression
+
+
+<question>What is the primary security concern for wireless LANs (WLANs)?
+
+<variant>Unauthorized access 
+<variant>Signal interference
+<variant>Network latency
+<variant>Bandwidth limitations
+
+<question>What is the main function of the DMZ in network security?
+
+<variant>To act as a buffer zone between the public internet and the private network 
+<variant>To store sensitive data
+<variant>To provide a secure area for internal communications
+<variant>To manage firewall policies
+
+<question>What is the primary function of IPsec VPNs?
+
+<variant>To create a secure and encrypted connection over a less secure network 
+<variant>To filter network traffic
+<variant>To manage network access controls
+<variant>To detect and prevent intrusions
+
+<question>Which protocol is used for secure communications over the internet, specifically for web traffic?
+
+<variant>HTTPS 
+<variant>FTP
+<variant>SMTP
+<variant>HTTP
+
+
+<question>What is the primary purpose of a firewall?
+
+<variant>To control incoming and outgoing network traffic 
+<variant>To manage user access
+<variant>To protect against malware
+<variant>To encrypt data
+
+
+<question>Which of the following is a primary security concern associated with 5G networks?
+
+<variant>Increased attack surface due to virtualization and software-defined networking (SDN)
+<variant>Lack of support for IPv6
+<variant>Increased latency due to encryption overhead
+<variant>Incompatibility with legacy 4G devices
+
+<question>Which encryption protocol is recommended for securing WLANs?
+
+<variant>WPA2
+<variant>TKIP
+<variant>WEP
+<variant>PPTP
+
+<question>In 5G networks, what is a key security concern with network slicing?
+
+<variant>Potential for cross-slice attacks 
+<variant>Difficulties in user authentication
+<variant>Increased cost of implementation
+<variant>Complexity in managing multiple slices
+
+
+<question>What is the main security benefit of using SDN in network environments?
+
+<variant>Centralized control for better threat detection and response 
+<variant>Enhanced encryption capabilities
+<variant>Reduced hardware dependency
+<variant>Simplified network topology
+
+<question>What is the role of a network access control (NAC) system?
+
+<variant>To prevent unauthorized devices from accessing the network 
+<variant>To encrypt data
+<variant>To provide VPN services
+<variant>To manage user credentials
+
+<question>Which type of firewall is considered to be the most secure?
+
+<variant>Proxy firewall 
+<variant>Packet-filtering firewall
+<variant>Circuit-level gateway
+<variant>Stateful inspection firewall
+
+
+<question>What is the primary purpose of using Enigmail with Thunderbird?
+
+<variant>To encrypt and decrypt emails 
+<variant>To manage calendar events
+<variant>To play music
+<variant>To browse the internet
+
+<question>Which command installs Thunderbird on Ubuntu?
+
+<variant>sudo apt install thunderbird 
+<variant>sudo yum install thunderbird
+<variant>sudo pacman -S thunderbird
+<variant>sudo install thunderbird
+
+<question>What does VeraCrypt primarily provide?
+
+<variant>File encryption 
+<variant>Web browsing
+<variant>System updates
+<variant>Email management
+
+<question>How do you mount an encrypted volume in VeraCrypt?
+
+<variant>Select a slot, choose the file, and click "Mount"
+<variant>Use the command sudo mount /dev/sda1
+<variant>Double-click the file in the file manager
+<variant>Open with a text editor
+
+<question>What is the purpose of the Tor Browser?
+
+<variant>To browse the internet anonymously 
+<variant>To send encrypted emails
+<variant>To create documents
+<variant>To manage files
+
+<question>Which command is used to add the Tor repository key on Ubuntu?
+
+<variant>sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89
+<variant>sudo yum install tor
+<variant>sudo add-apt-repository ppa/tor
+<variant>sudo apt-get install tor
+
+<question>In cryptographic terms, what is a 'key'?
+
+<variant>A piece of information used for encryption and decryption 
+<variant>The process of scrambling data
+<variant>A method of encoding data
+<variant>The encrypted message
+
+
+<question>Which of the following commands will decrypt a file named encrypted.gpg?
+
+<variant>gpg --decrypt encrypted.gpg
+<variant>gpg --decode encrypted.gpg
+<variant>gpg --open encrypted.gpg
+<variant>gpg --uncrypt encrypted.gpg
+
+<question>What is the primary purpose of key management in cryptographic systems?
+
+<variant>To ensure secure generation, storage, distribution, and destruction of keys 
+<variant>To encrypt data
+<variant>To generate random numbers
+<variant>To increase computational speed
+
+<question>Which document provides guidelines and recommendations for key management?
+
+<variant>NIST SP 800-57
+<variant>NIST SP 800-37
+<variant>NIST SP 800-53
+<variant>ISO/IEC 27005
+
+<question>Which of the following algorithms is classified as a symmetric key algorithm?
+
+<variant>AES 
+<variant>DSA
+<variant>ECC
+<variant>RSA
+
+<question>How would you encrypt a file named example.txt using a GPG key?
+
+<variant>gpg --encrypt example.txt 
+<variant>gpg --sign example.txt
+<variant>gpg --decrypt example.txt
+<variant>gpg --cipher example.txt
+
+<question>Which command is used to install GPG on an Ubuntu system?
+
+<variant>sudo apt-get install gnupg 
+<variant>sudo apt-get install git
+<variant>sudo apt-get install gpg
+<variant>sudo apt-get install openssh
+
+<question>What is the correct way to delete a GPG key from your keyring?
+
+<variant>gpg --delete-key 
+<variant>gpg --clear-key
+<variant>gpg --remove-key
+<variant>gpg --erase-key
+
+<question>Which historical cipher replaced each letter in the plaintext with a letter some fixed number of positions down the alphabet?
+
+<variant>Caesar Cipher
+<variant>Vigenère Cipher
+<variant>Enigma Machine
+<variant>RSA Encryption
+
+<question>Which command would you use to generate a new GPG key pair?
+
+<variant>gpg --gen-key 
+<variant>gpg --generate
+<variant>gpg --new-key
+<variant>gpg --create-key
+
+
+<question>Which protocol is commonly used to secure internet communications?
+
+<variant>SSL/TLS 
+<variant>Telnet
+<variant>HTTP
+<variant>FTP
+
+<question>Which command would you use to sign a file named document.txt with your GPG key?
+
+<variant>gpg --sign document.txt 
+<variant>gpg --encrypt document.txt
+<variant>gpg --hash document.txt
+<variant>gpg --certify document.txt
+
+<question>What is the primary difference between symmetric and asymmetric encryption?
+
+<variant>Symmetric uses the same key for encryption and decryption; asymmetric uses different keys.
+<variant>Symmetric is more secure; asymmetric is less secure.
+<variant>Symmetric is used for large data; asymmetric is used for small data.
+<variant>Symmetric is faster; asymmetric is slower.
+
+<question>Which of the following is NOT a goal of cryptography?
+
+<variant>Scalability 
+<variant>Authentication
+<variant>Confidentiality
+<variant>Integrity
+
+
+<question>What is the primary purpose of a Business Continuity Plan (BCP)?
+
+<variant>To ensure critical business functions continue during and after a disaster 
+<variant>To manage financial accounts
+<variant>To improve marketing strategies
+<variant>To increase daily productivity
+
+<question>Which document provides a comprehensive guide for contingency planning for federal information systems?
+
+<variant>NIST SP 800-34
+<variant>ISO 31000
+<variant>FEMA Disaster Recovery
+<variant>DRJ Disaster Recovery Planning
+
+
+<question>What is a key component of a disaster recovery strategy that involves keeping copies of data in geographically separate locations?
+
+<variant>Data replication
+<variant>Business impact analysis
+<variant>Data mirroring
+<variant>Cold site
+
+<question>Which framework provides principles and guidelines for risk management?
+
+<variant>ISO 31000
+<variant>DRJ Disaster Recovery Planning
+<variant>NIST SP 800-34
+<variant>FEMA Disaster Recovery
+
+<question>What is the first step in the risk assessment process according to NIST SP 800-30?
+
+<variant>Risk identification 
+<variant>Risk monitoring
+<variant>Risk evaluation
+<variant>Risk mitigation
+
+<question>Why is risk management important in business continuity and disaster recovery planning?
+
+<variant>It helps identify, assess, and mitigate risks to ensure organizational resilience.
+<variant>It ensures that only financial risks are considered.
+<variant>It replaces the need for a Business Continuity Plan.
+<variant>It helps reduce marketing costs.
+
+
+<question>Which document provides guidelines for risk management processes?
+
+<variant>ISO 31000
+<variant>Business Continuity Planning
+<variant>NIST SP 800-34
+<variant>FEMA Disaster Recovery
+
+<question>Which of the following is NOT a principle of risk management according to ISO 31000?
+
+<variant>Limited to operational risks 
+<variant>Structured and comprehensive
+<variant>Inclusive
+<variant>Integrated
+
+<question>What is a common goal of both business continuity and disaster recovery planning?
+
+<variant>Ensuring the rapid resumption of operations 
+<variant>Reducing the workforce
+<variant>Enhancing marketing efforts
+<variant>Increasing profits
+
+<question>Which step involves identifying critical business functions and their dependencies?
+
+<variant>Business Impact Analysis 
+<variant>Recovery Strategies
+<variant>Plan Development
+<variant>Testing and Exercises
+
+
+<question>What is the primary purpose of ISO 31000?
+
+<variant>To provide a framework for managing risk 
+<variant>To establish guidelines for financial reporting
+<variant>To set standards for environmental management
+<variant>To define technical specifications for product safety
+
+<question>According to ISO 31000, who should be responsible for managing risks within an organization?
+
+<variant>The entire organization 
+<variant>The risk management department only
+<variant>The board of directors exclusively
+<variant>External consultants
+
+<question>Which framework is used for conducting risk assessments?
+
+<variant>NIST SP 800-30
+<variant>ITIL
+<variant>ISO 27001
+<variant>COBIT
+
+<question>What is the role of FEMA in disaster recovery?
+
+<variant>To provide financial assistance for recovery efforts 
+<variant>To train employees in disaster response
+<variant>To develop marketing strategies for affected areas
+<variant>To conduct risk assessments for businesses
+
+
+<question>In the context of ISO 31000, what does 'risk appetite' refer to?
+
+<variant>The level of risk an organization is willing to bear 
+<variant>The types of insurance policies an organization holds
+<variant>The budget allocated for risk management activities
+<variant>The frequency of risk assessments conducted
+
+<question>What is the first step in the risk management process according to ISO 31000?
+
+<variant>Risk identification
+<variant>Risk evaluation
+<variant>Risk monitoring
+<variant>Risk treatment
+
+<question>Which step is NOT part of the risk management process defined in ISO 31000?
+
+<variant>Risk avoidance
+<variant>Risk analysis
+<variant>Risk identification
+<variant>Risk evaluation
+
+<question>How does ISO 31000 recommend organizations treat risks that cannot be entirely eliminated?
+
+<variant>Accept the risk with informed decision-making 
+<variant>Avoid the risk completely
+<variant>Transfer the risk to a third party
+<variant>Ignore the risk and focus on other areas
+
+
+<question>What is the primary objective of business continuity planning?
+
+<variant>To restore operations as quickly as possible after a disruption
+<variant>To ensure the safety of employees during a disaster
+<variant>To comply with legal requirements
+<variant>To reduce operational costs
+
+<question>Which of the following is a key element of disaster recovery planning?
+
+<variant>Risk Assessment 
+<variant>Inventory management
+<variant>Marketing strategies
+<variant>Employee training
+
+<question>What is the primary focus of the NIST SP 800-53 Introduction section?
+
+<variant>Overview of security and privacy controls for federal information systems 
+<variant>Instructions for installing antivirus software
+<variant>Guidelines for physical security measures
+<variant>Technical implementation of firewalls
+
+<question>Which GDPR chapter outlines the rights of data subjects?
+
+<variant>Chapter 3
+<variant>Chapter 4
+<variant>Chapter 1
+<variant>Chapter 2
+
+<question>What is one of the key requirements of PCI DSS Requirement 1?
+
+<variant>Installing and maintaining a firewall configuration to protect cardholder data 
+<variant>Implementing physical access controls
+<variant>Regularly updating antivirus software
+<variant>Encrypting cardholder data
+
+<question>What is a primary focus of the HIPAA Security Rule's Technical Safeguards?
+
+<variant>Implementing measures to protect ePHI (electronic protected health information)
+<variant>Managing physical access to facilities
+<variant>Conducting regular employee training
+<variant>Ensuring proper disposal of paper records
+
+<question>What is the primary objective of GDPR's Chapter 2: Principles?
+
+<variant>Outlining the fundamental principles for processing personal data
+<variant>Setting guidelines for international data transfers
+<variant>Defining the penalties for non-compliance
+<variant>Describing the enforcement mechanisms for GDPR
+
+<question>Which of the following is a key component of the NIST SP 800-53 Access Control section?
+
+<variant>User account management and access restrictions 
+<variant>Firewall configuration guidelines
+<variant>Physical security controls
+<variant>Data encryption methods
+
+<question>What is the maximum fine for non-compliance with GDPR?
+
+<variant>€20 million or 4% of global turnover
+<variant>€50 million or 10% of global turnover
+<variant>€100 million or 20% of global turnover
+<variant>€10 million or 2% of global turnover
+
+<question>What is a key component of the HIPAA Security Rule's Technical Safeguards?
+
+<variant>Data encryption 
+<variant>Incident response planning
+<variant>Workforce training
+<variant>Physical access control
+
+<question>Which section of NIST SP 800-53 covers privacy controls?
+
+<variant>Privacy Controls
+<variant>Risk Management
+<variant>Access Control
+<variant>Security Assessment and Authorization
+
+<question>What type of data does GDPR primarily aim to protect?
+
+<variant>Personal data 
+<variant>Business data
+<variant>Financial data
+<variant>Security data
+
+
+<question>What must organizations do in the event of a personal data breach under GDPR?
+
+<variant>Notify the supervisory authority within 72 hours 
+<variant>Delete all the breached data immediately
+<variant>Inform the data subjects within 24 hours
+<variant>Ignore the breach if no harm is detected
+
+
+<question>What is a Data Protection Officer (DPO) required for?
+
+<variant>To monitor compliance with the GDPR within an organization 
+<variant>To oversee marketing strategies
+<variant>To manage IT infrastructure
+<variant>To handle customer complaints about data breaches
+
+<question>Which principle is a fundamental component of GDPR?
+
+<variant>Data minimization 
+<variant>Access control
+<variant>Firewall configuration
+<variant>Disaster recovery planning
+
+<question>Which requirement of PCI DSS involves maintaining a secure network?
+
+<variant>Requirement 1
+<variant>Requirement 5
+<variant>Requirement 8
+<variant>Requirement 2
+
+<question>Which of the following is NOT a lawful basis for processing personal data under GDPR?
+
+<variant>Financial gain
+<variant>Legitimate interests
+<variant>Consent
+<variant>Contractual necessity
+
+<question>What does GDPR say about data transfers outside the EU?
+
+<variant>Transfers are allowed only to countries with adequate data protection laws 
+<variant>Transfers are strictly prohibited
+<variant>Transfers are only allowed for non-personal data
+<variant>Transfers are freely allowed without restrictions
+
+
+<question>Which safeguard category under the HIPAA Security Rule includes workforce security?
+
+<variant>Administrative Safeguards 
+<variant>Physical Safeguards
+<variant>Technical Safeguards
+<variant>Environmental Safeguards
+
+
+<question>What is the focus of the Physical Safeguards under HIPAA?
+
+<variant>Protecting electronic systems and related buildings and equipment from natural and environmental hazards 
+<variant>Establishing user access controls
+<variant>Implementing encryption technologies
+<variant>Ensuring data integrity
+
+
+<question>What right does GDPR give individuals regarding automated decision-making?
+
+<variant>The right to request human intervention and contest decisions made by automated processing 
+<variant>The right to opt-out of automated decision-making in all circumstances
+<variant>The right to be subjected to automated decision-making without any conditions
+<variant>The right to automate decisions about their own data
+
+<question>How long can personal data be retained under GDPR?
+
+<variant>Only for as long as necessary for the purpose it was collected 
+<variant>Until the individual requests its deletion
+<variant>Up to 10 years, no matter the purpose
+<variant>Indefinitely, as long as it's useful
+
+<question>What is the main focus of the presentation "Exploring Careers in Cybersecurity"?
+
+<variant>Career pathways and professional roles in cybersecurity 
+<variant>The history of major cyberattacks
+<variant>Cybersecurity tools and encryption algorithms
+<variant>Threats from artificial intelligence
+
+<question>Which of the following describes an entry-level cybersecurity position?
+
+<variant>Junior Security Analyst or IT Support Analyst 
+<variant>Chief Information Security Officer
+<variant>Penetration Tester
+<variant>Security Engineer
+
+<question>What is the main purpose of entry-level roles in cybersecurity?
+
+<variant>Applying basic cybersecurity principles and providing technical support 
+<variant>Conducting advanced threat analysis
+<variant>Managing cybersecurity budgets
+<variant>Developing new cryptographic systems
+
+<question>Which of the following best characterizes mid-level cybersecurity roles?
+
+<variant>They demand more experience and specialized technical skills 
+<variant>They focus on training newcomers
+<variant>They require no prior experience
+<variant>They involve only customer service tasks
+
+<question>What is a Penetration Tester primarily responsible for?
+
+<variant>Finding vulnerabilities before a system goes live 
+<variant>Writing secure application code
+<variant>Installing antivirus systems
+<variant>Managing security teams
+
+<question>Which certification is typically associated with Penetration Testing?
+
+<variant>Certified Ethical Hacker (CEH)
+<variant>CISSP
+<variant>CISA
+<variant>CompTIA Security+
+
+<question>Which role represents a senior-level position in cybersecurity?
+
+<variant>Chief Information Security Officer (CISO)
+<variant>Security Engineer
+<variant>Security Analyst
+<variant>Technical Support Specialist
+
+<question>What are the main responsibilities of a CISO?
+
+<variant>Overseeing organizational cybersecurity strategy and managing risks 
+<variant>Debugging network systems
+<variant>Configuring security firewalls
+<variant>Writing incident reports only
+
+<question>According to the CISA Cybersecurity Career Pathway, what is the first step?
+
+<variant>Explore 
+<variant>Lead
+<variant>Prepare
+<variant>Advance`;
+
+        // Parse questions into an array
+        const questions = [];
+        const lines = questionsText.split('\n');
+        let currentQuestion = null;
+
+        for (let line of lines) {
+            line = line.trim();
+            if (line.startsWith('<question>')) {
+                if (currentQuestion) {
+                    questions.push(currentQuestion);
+                }
+                currentQuestion = {
+                    text: line.replace('<question>', '').trim(),
+                    variants: [],
+                    correctAnswer: 0, // Первый вариант всегда правильный
+                    userAnswer: null,
+                    isCorrect: false
+                };
+            } else if (line.startsWith('<variant>')) {
+                if (currentQuestion) {
+                    const variantText = line.replace('<variant>', '').trim();
+                    currentQuestion.variants.push(variantText);
+                }
+            }
+        }
+        
+        // Add the last question
+        if (currentQuestion) {
+            questions.push(currentQuestion);
+        }
+
+        // Initialize quiz state
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        // Initialize the quiz
+        function initQuiz() {
+            document.getElementById('totalQuestions').textContent = questions.length;
+            showQuestion(currentQuestionIndex);
+            updateProgress();
+        }
+
+        function showQuestion(index) {
+            const question = questions[index];
+            const questionArea = document.getElementById('questionArea');
+            
+            questionArea.innerHTML = `
+                <div class="question">
+                    <h3>${question.text}</h3>
+                    ${question.variants.map((variant, i) => `
+                        <div class="variant" data-index="${i}" onclick="selectVariant(${i})">
+                            ${variant}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            document.getElementById('currentQuestion').textContent = index + 1;
+            document.getElementById('currentScore').textContent = score;
+            
+            // Reset controls
+            document.getElementById('checkBtn').style.display = 'inline-block';
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('feedback').style.display = 'none';
+            document.getElementById('feedback').className = 'feedback';
+            
+            isAnswered = false;
+        }
+
+        function selectVariant(index) {
+            if (isAnswered) return;
+            
+            const variants = document.querySelectorAll('.variant');
+            variants.forEach(v => v.classList.remove('selected'));
+            variants[index].classList.add('selected');
+            
+            questions[currentQuestionIndex].userAnswer = index;
+        }
+
+        function checkAnswer() {
+            if (isAnswered) return;
+            
+            const question = questions[currentQuestionIndex];
+            if (question.userAnswer === null) {
+                alert('Please select an answer first!');
+                return;
+            }
+            
+            isAnswered = true;
+            const variants = document.querySelectorAll('.variant');
+            const feedback = document.getElementById('feedback');
+            
+            // Mark correct and incorrect answers
+            variants.forEach((variant, index) => {
+                if (index === question.correctAnswer) {
+                    variant.classList.add('correct');
+                } else if (index === question.userAnswer && index !== question.correctAnswer) {
+                    variant.classList.add('incorrect');
+                }
+            });
+            
+            // Check if answer is correct
+            const isCorrect = question.userAnswer === question.correctAnswer;
+            question.isCorrect = isCorrect;
+            
+            if (isCorrect) {
+                score++;
+                feedback.textContent = '✓ Correct! Well done!';
+                feedback.className = 'feedback correct';
+            } else {
+                feedback.textContent = '✗ Incorrect. The correct answer is highlighted in green.';
+                feedback.className = 'feedback incorrect';
+            }
+            
+            feedback.style.display = 'block';
+            
+            // Update score display
+            document.getElementById('currentScore').textContent = score;
+            
+            // Show next button
+            document.getElementById('checkBtn').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'inline-block';
+            
+            // Update progress
+            updateProgress();
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < questions.length) {
+                showQuestion(currentQuestionIndex);
+            } else {
+                showFinalResults();
+            }
+            
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+        }
+
+        function showFinalResults() {
+            const quizContainer = document.querySelector('.quiz-container');
+            quizContainer.innerHTML = `
+                <div class="final-results">
+                    <h2>Quiz Completed!</h2>
+                    <div class="final-score">${Math.round((score / questions.length) * 100)}%</div>
+                    <p>You answered <strong>${score} out of ${questions.length}</strong> questions correctly.</p>
+                    <div style="margin: 30px 0; text-align: left;">
+                        <h3>Detailed Results:</h3>
+                        <div style="max-height: 300px; overflow-y: auto; margin-top: 15px;">
+                            ${questions.map((q, i) => `
+                                <div style="padding: 10px; margin: 5px 0; background-color: ${q.isCorrect ? '#d4edda' : '#f8d7da'}; border-radius: 5px;">
+                                    <strong>Q${i + 1}:</strong> ${q.text}<br>
+                                    <span style="color: ${q.isCorrect ? '#28a745' : '#dc3545'};">
+                                        ${q.isCorrect ? '✓ Correct' : '✗ Incorrect'}
+                                    </span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <button onclick="restartQuiz()" class="restart-btn">Restart Quiz</button>
+                </div>
+            `;
+        }
+
+        function restartQuiz() {
+            // Reset quiz state
+            currentQuestionIndex = 0;
+            score = 0;
+            isAnswered = false;
+            
+            // Reset all questions
+            questions.forEach(q => {
+                q.userAnswer = null;
+                q.isCorrect = false;
+            });
+            
+            // Reload the page to restart
+            location.reload();
+        }
+
+        // Initialize when page loads
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
